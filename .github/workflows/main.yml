@@ -4,9 +4,9 @@ on: [push]
 
 jobs:
     build-linux-sdl2:
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         steps:
-            - uses: actions/checkout@v5
+            - uses: actions/checkout@v7
             - name: "apt update"
               run: sudo apt update
             - name: "Install dependencies"
@@ -16,10 +16,23 @@ jobs:
             - name: "cmake build"
               run: cmake --build build --config Release
 
+    build-linux-sdl3:
+        runs-on: ubuntu-26.04
+        steps:
+            - uses: actions/checkout@v7
+            - name: "apt update"
+              run: sudo apt update
+            - name: "Install dependencies"
+              run: sudo apt install -y libsdl3-dev
+            - name: "cmake configure"
+              run: cmake -S . -B build -G "Ninja" -DACTIVE_PLATFORM=SDL3 -DFAIL_ON_WARNING=ON
+            - name: "cmake build"
+              run: cmake --build build --config Release
+
     build-windows-sdl2:
         runs-on: windows-2025
         steps:
-            - uses: actions/checkout@v5
+            - uses: actions/checkout@v7
             - name: "Download SDL2"
               run: Invoke-WebRequest -Uri "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip" -OutFile ".\sdl2.zip"
             - name: "Extract SDL2"
@@ -34,7 +47,7 @@ jobs:
     build-windows-sdl3:
         runs-on: windows-2025
         steps:
-            - uses: actions/checkout@v5
+            - uses: actions/checkout@v7
             - name: "Download SDL3"
               run: Invoke-WebRequest -Uri "https://github.com/libsdl-org/SDL/releases/download/release-3.4.16/SDL3-devel-3.4.16-VC.zip" -OutFile ".\sdl3.zip"
             - name: "Extract SDL3"
@@ -47,9 +60,9 @@ jobs:
               run: cmake --build build --config Release
 
     build-macos-sdl2:
-        runs-on: macos-15
+        runs-on: macos-26
         steps:
-            - uses: actions/checkout@v5
+            - uses: actions/checkout@v7
             - name: "brew update"
               run: brew update
             - name: "Install SDL2"
@@ -60,9 +73,9 @@ jobs:
               run: cmake --build build --config Release
 
     build-macos-sdl3:
-        runs-on: macos-15
+        runs-on: macos-26
         steps:
-            - uses: actions/checkout@v5
+            - uses: actions/checkout@v7
             - name: "brew update"
               run: brew update
             - name: "Install SDL3"
