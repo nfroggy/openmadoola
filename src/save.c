@@ -1,5 +1,5 @@
 /* save.c: Save file handler
- * Copyright (c) 2023-2025 Nathan Misner
+ * Copyright (c) 2023-2026 Nathan Misner
  *
  * This file is part of OpenMadoola.
  *
@@ -24,6 +24,7 @@
 #include "bg.h"
 #include "buffer.h"
 #include "constants.h"
+#include "db.h"
 #include "demo.h"
 #include "file.h"
 #include "game.h"
@@ -52,71 +53,90 @@ static Uint8 savePalette[] = {
 };
 
 #define NUM_FILES 3
-static Buffer *files[NUM_FILES];
+static DBState *files[NUM_FILES];
 static int currFile;
 
-void Save_Serialize(Buffer *buf) {
-    Buffer_AddSint16(buf, maxHealth);
-    Buffer_AddSint16(buf, maxMagic);
-    Buffer_Add(buf, highestReachedStage);
-    Buffer_Add(buf, keywordDisplay);
-    Buffer_Add(buf, orbCollected);
-    for (int i = 0; i < NUM_WEAPONS; i++) {
-        Buffer_Add(buf, weaponLevels[i]);
-    }
-    Buffer_Add(buf, bootsLevel);
-    for (int i = 0; i < 8; i++) {
-        Buffer_Add(buf, itemsCollected[i]);
-    }
-    for (int i = 0; i < ARRAY_LEN(bossDefeated); i++) {
-        Buffer_Add(buf, bossDefeated[i]);
-    }
-    // at the end because this is a late addition and I want to keep compatibility with existing save files
-    Buffer_AddSint16(buf, magic);
-}
-
-int Save_Deserialize(Buffer *buf) {
+static void Save_Migrate(Buffer *buf, DBState *db) {
     int cursor = 0;
-    maxHealth = Util_LoadSint16(buf->data + cursor);
+    DB_Set(db, "maxHealth", buf->data + cursor, 2);
     cursor += 2;
-    maxMagic = Util_LoadSint16(buf->data + cursor);
+    DB_Set(db, "maxMagic", buf->data + cursor, 2);
     cursor += 2;
-    highestReachedStage = buf->data[cursor++];
-    keywordDisplay = buf->data[cursor++];
-    orbCollected = buf->data[cursor++];
-    memcpy(weaponLevels, buf->data + cursor, sizeof(weaponLevels));
-    cursor += sizeof(weaponLevels);
-    bootsLevel = buf->data[cursor++];
-    memcpy(itemsCollected, buf->data + cursor, 8);
+    DB_Set(db, "highestReachedStage", buf->data + cursor, 1);
+    cursor++;
+    DB_Set(db, "keywordDisplay", buf->data + cursor, 1);
+    cursor++;
+    DB_Set(db, "orbCollected", buf->data + cursor, 1);
+    cursor++;
+    DB_Set(db, "weaponLevels", buf->data + cursor, 7);
+    cursor += 7;
+    DB_Set(db, "bootsLevel", buf->data + cursor, 1);
+    cursor++;
+    DB_Set(db, "itemsCollected", buf->data + cursor, 8);
     cursor += 8;
-    memcpy(bossDefeated, buf->data + cursor, sizeof(bossDefeated));
-    cursor += sizeof(bossDefeated);
+    DB_Set(db, "bossDefeated", buf->data + cursor, 16);
+    cursor += 16;
     if (buf->dataSize > cursor) {
-        magic = Util_LoadSint16(buf->data + cursor);
+        DB_Set(db, "magic", buf->data + cursor, 2);
         cursor += 2;
     }
     else {
         // default value
-        magic = 1000;
+        Uint8 magicVal[2];
+        Util_SaveSint16(1000, magicVal);
+        DB_Set(db, "magic", magicVal, 2);
     }
-    return cursor;
+    DB_Save(db);
+}
+
+static void Save_Serialize(DBState *db) {
+    DB_SetSint16(db, "maxHealth", maxHealth);
+    DB_SetSint16(db, "magic", magic);
+    DB_SetSint16(db, "maxMagic", maxMagic);
+    DB_SetUint8(db, "highestReachedStage", highestReachedStage);
+    DB_SetSint8(db, "keywordDisplay", keywordDisplay);
+    DB_SetUint8(db, "orbCollected", orbCollected);
+    DB_Set(db, "weaponLevels", weaponLevels, NUM_WEAPONS);
+    DB_SetUint8(db, "bootsLevel", bootsLevel);
+    DB_Set(db, "itemsCollected", itemsCollected, ARRAY_LEN(itemsCollected));
+    DB_Set(db, "bossDefeated", bossDefeated, ARRAY_LEN(bossDefeated));
+}
+
+static int Save_Deserialize(DBState *db) {
+    if (!DB_GetSint16(db, "maxHealth", &maxHealth)) { return 0; }
+    if (!DB_GetSint16(db, "magic", &magic)) { return 0; }
+    if (!DB_GetSint16(db, "maxMagic", &maxMagic)) { return 0; }
+    if (!DB_GetUint8(db, "highestReachedStage", &highestReachedStage)) { return 0; }
+    if (!DB_GetSint8(db, "keywordDisplay", &keywordDisplay)) { return 0; }
+    if (!DB_GetUint8(db, "orbCollected", &orbCollected)) { return 0; }
+    if (!DB_Get(db, "weaponLevels", weaponLevels, NUM_WEAPONS)) { return 0; }
+    if (!DB_GetUint8(db, "bootsLevel", &bootsLevel)) { return 0; }
+    DBEntry *entry = DB_Find(db, "itemsCollected");
+    if (entry) {
+        memset(itemsCollected, 0, sizeof(itemsCollected));
+        memcpy(itemsCollected, entry->data, entry->dataLen);
+    }
+    else {
+        return 0;
+    }
+    if (!DB_Get(db, "bossDefeated", bossDefeated, ARRAY_LEN(bossDefeated))) { return 0; }
+
+    return 1;
 }
 
 void Save_SaveFile(void) {
     char filename[20];
+    snprintf(filename, sizeof(filename), "file%d.db", currFile + 1);
 
     if (!files[currFile]) {
-        files[currFile] = Buffer_Init(64);
+        DB_Init(&files[currFile], filename);
     }
-    files[currFile]->dataSize = 0;
     Save_Serialize(files[currFile]);
-    snprintf(filename, sizeof(filename), "file%d.sav", currFile + 1);
-    Buffer_WriteToFile(files[currFile], filename);
 }
 
 void Save_EraseFile(int num) {
     if (files[num]) {
-        Buffer_Destroy(files[num]);
+        DB_Close(files[num]);
         files[num] = NULL;
         char filename[20];
         snprintf(filename, sizeof(filename), "file%d.sav", num + 1);
@@ -125,13 +145,24 @@ void Save_EraseFile(int num) {
 }
 
 void Save_Init(void) {
-    char filename[20];
+    char dbFilename[20];
+    char savFilename[20];
     for (int i = 0; i < NUM_FILES; i++) {
-        snprintf(filename, sizeof(filename), "file%d.sav", i + 1);
-        FILE *fp = File_Open(filename, "rb");
-        if (fp) {
-            files[i] = Buffer_InitFromFile(fp);
+        snprintf(dbFilename, sizeof(dbFilename), "file%d.db", i + 1);
+        snprintf(savFilename, sizeof(savFilename), "file%d.sav", i + 1);
+
+        // first, try database
+        if (File_Exists(dbFilename)) {
+            DB_Init(&files[i], dbFilename);
+        }
+        // else try loading old format save file
+        else if (File_Exists(savFilename)) {
+            FILE *fp = File_Open(savFilename, "rb");
+            Buffer *buf = Buffer_InitFromFile(fp);
             fclose(fp);
+            DB_Init(&files[i], dbFilename);
+            Save_Migrate(buf, files[i]);
+            Buffer_Destroy(buf);
         }
         else {
             files[i] = NULL;

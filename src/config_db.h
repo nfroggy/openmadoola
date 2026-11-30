@@ -20,7 +20,7 @@
 #pragma once
 #include "db.h"
 
-extern DBState configDB;
+extern DBState *configDB;
 
 /**
  * @brief Loads config.db. Call once before loading settings or initializing the platform.

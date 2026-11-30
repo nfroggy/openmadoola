@@ -60,6 +60,13 @@ Uint32 File_ReadUint32BE(FILE *fp);
 FILE *File_Open(const char *filename, const char *mode);
 
 /**
+ * @brief Checks whether a file exists
+ * @param filename The file to open
+ * @returns 1 if it exists, 0 if it doesn't
+ */
+int File_Exists(const char *filename);
+
+/**
  * @brief Deletes the given file. Attempts to delete it from $XDG_DATA_HOME/openmadoola/filename,
  * $HOME/.openmadoola/filename, and current working directory/filename on unix-like systems, and
  * just current working directory on other systems.

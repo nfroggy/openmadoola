@@ -34,11 +34,17 @@ typedef struct {
 } DBState;
 
 /**
- * @brief Should be run on startup
- * @param db the db to populate
+ * @brief Allocates a DBState and populates it if a valid db exists on disk
+ * @param db the db pointer to to populate
  * @param filename the file to load
  */
-int DB_Init(DBState *db, const char *filename);
+int DB_Init(DBState **db, const char *filename);
+
+/**
+ * @brief Frees a DBState from memory
+ * @param db the DBState to close
+ */
+void DB_Close(DBState *db);
 
 /**
  * @brief Finds the given db item
@@ -62,3 +68,13 @@ void DB_Save(DBState *db);
  * @param dataLen size of data in bytes
  */
 void DB_Set(DBState *db, const char *name, Uint8 *data, Uint32 dataLen);
+
+void DB_SetSint8(DBState *db, const char *name, Sint8 num);
+void DB_SetUint8(DBState *db, const char *name, Uint8 num);
+void DB_SetSint16(DBState *db, const char *name, Sint16 num);
+void DB_SetUint16(DBState *db, const char *name, Uint16 num);
+int DB_Get(DBState *db, const char *name, Uint8 *out, Uint32 outLen);
+int DB_GetSint8(DBState *db, const char *name, Sint8 *out);
+int DB_GetUint8(DBState *db, const char *name, Uint8 *out);
+int DB_GetSint16(DBState *db, const char *name, Sint16 *out);
+int DB_GetUint16(DBState *db, const char *name, Uint16 *out);

@@ -104,6 +104,16 @@ FILE *File_Open(const char *filename, const char *mode) {
 #endif
 }
 
+int File_Exists(const char *filename) {
+    FILE *fp = File_Open(filename, "rb");
+    if (fp) {
+        fclose(fp);
+        return 1;
+    }
+
+    return 0;
+}
+
 #ifdef OM_UNIX
 static int removeFileFromEnvvarDir(const char *envvar, const char *dirname, const char *filename) {
     char *envvarPath = getenv(envvar);

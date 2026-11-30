@@ -19,7 +19,7 @@
 
 #include "config_db.h"
 
-DBState configDB;
+DBState *configDB;
 
 void ConfigDB_Init(void) {
     DB_Init(&configDB, "config.db");

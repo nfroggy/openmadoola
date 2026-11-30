@@ -99,9 +99,9 @@ static int Game_RunStage(void);
 
 void Game_LoadSettings(void) {
     // initialize game type
-    DBEntry *entry = DB_Find(&configDB, "gametype");
+    DBEntry *entry = DB_Find(configDB, "gametype");
     gameType = entry ? entry->data[0] : GAME_TYPE_PLUS;
-    entry = DB_Find(&configDB, "arcadediff");
+    entry = DB_Find(configDB, "arcadediff");
     arcadeDifficulty = entry ? entry->data[0] : ARCADE_DIFF_NORMAL;
 }
 

@@ -1,5 +1,5 @@
 /* item.c: Item pickup object code
- * Copyright (c) 2023 Nathan Misner
+ * Copyright (c) 2023-2026 Nathan Misner
  *
  * This file is part of OpenMadoola.
  *
@@ -28,6 +28,7 @@
 #include "sprite.h"
 
 Uint8 itemsCollected[8192];
+int itemHighestId;
 
 Uint16 itemTiles[] = {
     0x60,   // regular sword

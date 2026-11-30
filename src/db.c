@@ -34,6 +34,7 @@
 #include "db.h"
 #include "file.h"
 #include "platform.h"
+#include "util.h"
 
 static Uint8 *DB_Add(DBState *db, const char *name, Uint32 dataLen) {
     if (db->numEntries >= db->allocedEntries) {
@@ -61,15 +62,72 @@ DBEntry *DB_Find(DBState *db, const char *name) {
 void DB_Set(DBState *db, const char *name, Uint8 *data, Uint32 dataLen) {
     DBEntry *entry = DB_Find(db, name);
     if (entry) {
-        entry->dataLen = dataLen;
-        if (entry->data) { free(entry->data); }
-        entry->data = ommalloc(dataLen);
+        if (entry->dataLen != dataLen) {
+            free(entry->data);
+            entry->data = ommalloc(dataLen);
+            entry->dataLen = dataLen;
+        }
         memcpy(entry->data, data, dataLen);
     }
     else {
         Uint8 *dbData = DB_Add(db, name, dataLen);
         memcpy(dbData, data, dataLen);
     }
+}
+
+void DB_SetSint8(DBState *db, const char *name, Sint8 num) {
+    DB_Set(db, name, (Uint8 *)&num, 1);
+}
+
+void DB_SetUint8(DBState *db, const char *name, Uint8 num) {
+    DB_Set(db, name, &num, 1);
+}
+
+void DB_SetSint16(DBState *db, const char *name, Sint16 num) {
+    Uint8 data[2];
+    Util_SaveSint16(num, data);
+    DB_Set(db, name, data, 2);
+}
+
+void DB_SetUint16(DBState *db, const char *name, Uint16 num) {
+    Uint8 data[2];
+    Util_SaveUint16(num, data);
+    DB_Set(db, name, data, 2);
+}
+
+int DB_Get(DBState *db, const char *name, Uint8 *out, Uint32 outLen) {
+    DBEntry *entry = DB_Find(db, name);
+    if (entry && entry->dataLen == outLen) {
+        memcpy(out, entry->data, outLen);
+        return 1;
+    }
+    return 0;
+}
+
+int DB_GetSint8(DBState *db, const char *name, Sint8 *out) {
+    return DB_Get(db, name, (Uint8 *)out, 1);
+}
+
+int DB_GetUint8(DBState *db, const char *name, Uint8 *out) {
+    return DB_Get(db, name, out, 1);
+}
+
+int DB_GetSint16(DBState *db, const char *name, Sint16 *out) {
+    DBEntry *entry = DB_Find(db, name);
+    if (entry && (entry->dataLen == 2)) {
+        *out = Util_LoadSint16(entry->data);
+        return 1;
+    }
+    return 0;
+}
+
+int DB_GetUint16(DBState *db, const char *name, Uint16 *out) {
+    DBEntry *entry = DB_Find(db, name);
+    if (entry && (entry->dataLen == 2)) {
+        *out = Util_LoadUint16(entry->data);
+        return 1;
+    }
+    return 0;
 }
 
 static int DB_Validate(const char *filename) {
@@ -128,7 +186,9 @@ fail:
     return 0;
 }
 
-int DB_Init(DBState *db, const char *filename) {
+int DB_Init(DBState **out, const char *filename) {
+    *out = ommalloc(sizeof(DBState));
+    DBState *db = *out;
     db->allocedEntries = 10;
     db->entries = ommalloc(db->allocedEntries * sizeof(DBEntry));
     db->numEntries = 0;
@@ -165,6 +225,15 @@ int DB_Init(DBState *db, const char *filename) {
     }
 
     return 1;
+}
+
+void DB_Close(DBState *db) {
+    for (int i = 0; i < db->numEntries; i++) {
+        free(db->entries[i].name);
+        free(db->entries[i].data);
+    }
+    free(db->entries);
+    free(db);
 }
 
 void DB_Save(DBState *db) {
