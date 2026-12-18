@@ -10,10 +10,14 @@ OpenMadoola is my attempt to make the definitive version of The Wing of Madoola.
 - Numerous bugfixes and optional gameplay tweaks
 - Easier to modify than the original assembly codebase
 
+<div>
 <img src="screens/1.png" alt="Lucia runs through Stage 2 (screenshot taken in Plus mode)" height="240">
 <img src="screens/2.png" alt="Lucia attacks an enemy in Stage 3 (screenshot taken in Arcade mode)" height="240">
+</div>
+<div>
 <img src="screens/3.png" alt="Lucia explores Stage 5 (screenshot taken in Plus mode)" height="240">
 <img src="screens/4.png" alt="OpenMadoola save select screen. The original game didn't support game saves." height="240">
+</div>
 
 ## Downloading the game (pre-built)
 
