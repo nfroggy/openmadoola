@@ -1,8 +1,19 @@
 # OpenMadoola
 
-Free software (GPL v2.0 or later) reimplementation of "The Wing of Madoola" with bug fixes and optional gameplay enhancements. OpenMadoola was developed so people who own "The Wing of Madoola" on cartridge or on Steam can have more fun with their game. OpenMadoola is not a standalone game and will not function without externally supplied game data. This project is not licensed or endorsed by Sunsoft.
+<img src="dist/lucia_512.png" alt="Lucia" width="256">
 
-![OpenMadoola screenshot](screenshot.png)
+OpenMadoola is my attempt to make the definitive version of The Wing of Madoola. It plays just like the original game engine, but runs natively on your computer. OpenMadoola offers numerous enhancements over the original version of the game, including:
+
+- Gameplay data is saved to disk
+- A recreation of the unreleased VS. System arcade port, *The Wings of Madoola*
+- An MML compiler that allows users to make their own music and sound effects
+- Numerous bugfixes and optional gameplay tweaks
+- Easier to modify than the original assembly codebase
+
+<img src="screens/1.png" alt="Lucia runs through Stage 2 (screenshot taken in Plus mode)" height="240">
+<img src="screens/2.png" alt="Lucia attacks an enemy in Stage 3 (screenshot taken in Arcade mode)" height="240">
+<img src="screens/3.png" alt="Lucia explores Stage 5 (screenshot taken in Plus mode)" height="240">
+<img src="screens/4.png" alt="OpenMadoola save select screen. The original game didn't support game saves." height="240">
 
 ## Downloading the game (pre-built)
 
@@ -102,6 +113,9 @@ For a list of the all the changes I'm aware of between the console and arcade ve
 ## Non-code contributions
 - [Kak](http://kak.bplaced.net/) - Program icons
 - Marklincadet - Sample MML files
+
+## Note
+OpenMadoola was developed so people who own *The Wing of Madoola* on cartridge or on Steam can have more fun with their game. OpenMadoola is not a standalone game and will not function without externally supplied game data. This project is not licensed or endorsed by Sunsoft.
 
 ## Used Software
 
